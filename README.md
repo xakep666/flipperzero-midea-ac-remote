@@ -5,9 +5,11 @@ Midea Electric AC remote control for Flipper Zero.
 Compatible with `RG10B(B)/BGEF` remote type and probably others similar: `RG10B(B1)/BGEFU1`, `RG10B1(B)/BGEF`, `RG10B2(B)/BGCEF`,
 `RG10B10(B)/BGEF`.
 
-Also confirmed to work with Tornado Air Conditioner using `R06/BCGE` remote time
+Also confirmed to work with Tornado-Sakal Air Conditioner using `R06/BCGE` remote type
 
 Based on [Mitsubishi AC Remote](https://github.com/achistyakov/flipperzero-mitsubishi-ac-remote) code by [@achistyakov](https://github.com/achistyakov).
+
+Available from the Flipper App Catalog [here](https://lab.flipper.net/apps/midea_ac_remote)
 
 Protocol description [here](./lib/hvac_midea/README.md).
 
@@ -34,7 +36,7 @@ ufbt launch
 ```
 
 ## TODO
-- [ ] Publish to Flipper App Catalog
+- [x] Publish to Flipper App Catalog
 - [x] Support Silent mode
 - [ ] Support Night mode
 - [ ] Support timers setting
