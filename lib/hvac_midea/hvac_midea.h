@@ -109,7 +109,8 @@ void hvac_midea_set_power_off(HvacMideaPacket packet);
 #define HVAC_MIDEA_TIMER_STEPS_MAX 16
 void hvac_midea_set_timer_on(HvacMideaPacket packet, uint8_t half_hour_steps);
 void hvac_midea_set_timer_off(HvacMideaPacket packet, uint8_t half_hour_steps);
-void hvac_midea_set_timer_cancel(HvacMideaPacket packet);
+// Clears any pending native timer (ON or OFF) without affecting current power state.
+void hvac_midea_set_timer_clear(HvacMideaPacket packet);
 
 #define HVAC_MIDEA_TRANSMIT_FREQUENCY  38000
 #define HVAC_MIDEA_TRANSMIT_DUTY_CYCLE 0.33

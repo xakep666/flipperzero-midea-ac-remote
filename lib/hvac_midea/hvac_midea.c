@@ -237,12 +237,12 @@ void hvac_midea_set_timer_off(HvacMideaPacket packet, uint8_t half_hour_steps) {
     packet[5] = 0xFE;
 }
 
-void hvac_midea_set_timer_cancel(HvacMideaPacket packet) {
+void hvac_midea_set_timer_clear(HvacMideaPacket packet) {
     furi_assert(packet);
 
-    packet[2] = 0xDE;
+    packet[2] = 0xFD;
     packet[3] = (uint8_t)~packet[2];
-    packet[4] = 0x07;
+    packet[4] = 0x00;
     packet[5] = (uint8_t)~packet[4];
 }
 

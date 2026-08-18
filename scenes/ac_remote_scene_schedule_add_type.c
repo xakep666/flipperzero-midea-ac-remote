@@ -7,7 +7,7 @@ typedef enum {
     ScheduleAddTypeOffInMinutes,
     ScheduleAddTypeNativeOn,
     ScheduleAddTypeNativeOff,
-    ScheduleAddTypeNativeCancel,
+    ScheduleAddTypeNativeClear,
 } ScheduleAddTypeIndex;
 
 static void ac_remote_scene_schedule_add_type_submenu_callback(void* context, uint32_t index) {
@@ -58,8 +58,8 @@ void ac_remote_scene_schedule_add_type_on_enter(void* context) {
         app);
     submenu_add_item(
         submenu,
-        "Cancel native AC timer",
-        ScheduleAddTypeNativeCancel,
+        "Clear native AC timer",
+        ScheduleAddTypeNativeClear,
         ac_remote_scene_schedule_add_type_submenu_callback,
         app);
 
@@ -97,9 +97,9 @@ bool ac_remote_scene_schedule_add_type_on_event(void* context, SceneManagerEvent
         app->pending_schedule_action = AcRemoteScheduleActionOff;
         scene_manager_next_scene(app->scene_manager, AC_RemoteSceneScheduleAddNative);
         break;
-    case ScheduleAddTypeNativeCancel: {
+    case ScheduleAddTypeNativeClear: {
         HvacMideaPacket packet = hvac_midea_create_packet(HvacMideaPacketSettings);
-        hvac_midea_set_timer_cancel(packet);
+        hvac_midea_set_timer_clear(packet);
         hvac_midea_send(packet);
         hvac_midea_free_packet(packet);
         scene_manager_previous_scene(app->scene_manager);
