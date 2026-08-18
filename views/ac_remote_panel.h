@@ -19,6 +19,9 @@ typedef struct ButtonItem ButtonItem;
 /** Callback type to call for handling selecting ac_remote_panel items */
 typedef void (*ButtonItemCallback)(void* context, uint32_t index);
 
+/** Callback type to call when Up/Down is pressed while already at the edge of the grid */
+typedef void (*ACRemotePanelNavigationCallback)(void* context);
+
 ACRemotePanel* ac_remote_panel_alloc(void);
 
 void ac_remote_panel_free(ACRemotePanel* ac_remote_panel);
@@ -43,6 +46,12 @@ void ac_remote_panel_add_item(
     ButtonItemCallback callback,
     ButtonItemCallback callback_long,
     void* callback_context);
+
+void ac_remote_panel_set_navigation_callback(
+    ACRemotePanel* ac_remote_panel,
+    ACRemotePanelNavigationCallback up_edge_callback,
+    ACRemotePanelNavigationCallback down_edge_callback,
+    void* context);
 
 void ac_remote_panel_item_set_icons(
     ACRemotePanel* ac_remote_panel,

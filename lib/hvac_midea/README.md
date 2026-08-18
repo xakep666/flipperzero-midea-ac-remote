@@ -184,7 +184,46 @@ _Swing long_ sent after long press on _Swing_ button and activates vertical swin
 
 _LED long_ sent after long press on _LED_ button toggles led indicator between desired and ambient temperature if AC unit supports it.
 
+## Timer (sleep timer)
+
+Reverse-engineered by capturing raw IR from the original remote (see `ir rx raw` in the Flipper CLI) while
+setting the ON and OFF timer on the physical unit, then diffing the resulting bytes.
+
+The timer is **not** a separate packet type - it's an ordinary Settings packet (`Type` `0x4`, same header as
+above) with special sentinel values in bytes 2-5 instead of the usual mode/temperature/fan fields. This mirrors
+how power-off and swing-toggle are already special-cased within a Settings packet elsewhere in this protocol.
+
+There's no confirm button on the remote: every adjustment on the remote transmits immediately. The AC only
+holds a single ON slot and a single OFF slot - there is no queue of multiple scheduled events.
+
+For the **ON** timer, bytes 2-4 are a fixed sentinel (`FD 02 C0`) and byte 5 encodes the value:
+```
+byte5 = 0x80 | scramble(step_index)
+```
+For the **OFF** timer, bytes 4-5 are a fixed sentinel (`00 FE`) and byte 2 encodes the value (byte 3 is its
+usual bitwise inverse):
+```
+byte2 = 0x85 | scramble(step_index)
+```
+Where `step_index` is 0-based (0 = 0.5h, 1 = 1.0h, ...) and `scramble()` packs the index's bits non-contiguously:
+bit0→bit6, bit1→bit5, bit2→bit4, bit3→bit3 of the result. This has been captured and verified for
+`step_index` 0-9 (0.5h-5.0h); values up to 15 (8.0h) are a direct linear extension of the same bit pattern and
+have **not** been independently verified against the real unit.
+
+Bringing the timer display back down to "0.0h" (on either ON or OFF) transmits the same packet in both cases -
+`byte2 = 0xFD, byte3 = 0x02, byte4 = 0x00, byte5 = 0xFF` - which clears the pending native timer without
+touching the AC's power state. Note this reuses the same `FD 02` prefix as the ON-timer sentinel, just with
+byte4/5 as a distinct "cleared" marker (`00 FF`) instead of the incrementing `C0`/scramble pair.
+
+An earlier version of this doc claimed the clear packet was `DE 21 07 F8` (bit-for-bit identical to
+`hvac_midea_set_power_off()`) - that was a mislabeled capture from an unrelated event in the same session, not
+the actual "reach 0.0h" signal. Isolating the single action in its own capture (nothing else pressed before or
+after) produced the `FD 02 00 FF` packet documented above instead.
+
+The real remote's timer range goes up to 24h, switching to a coarser 1h step past 10h - that part of the
+encoding is still unknown (needs more raw captures in that range).
+
 ## TODO
 
 - [ ] Cover _Night mode_
-- [ ] Cover _Timers_ 
+- [x] Cover _Timers_ (0.5h-8.0h ON/OFF, single slot each - see above; 8.5h-24h range still unknown) 
