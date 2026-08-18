@@ -8,6 +8,7 @@
 #include <gui/modules/submenu.h>
 #include <gui/modules/date_time_input.h>
 #include <gui/modules/number_input.h>
+#include <gui/modules/variable_item_list.h>
 #include <storage/storage.h>
 #include <flipper_format/flipper_format.h>
 #include <notification/notification_messages.h>
@@ -41,6 +42,7 @@ struct AC_RemoteApp {
     Submenu* schedule_add_type_submenu;
     DateTimeInput* schedule_date_time_input;
     NumberInput* schedule_number_input;
+    VariableItemList* schedule_weekday_list;
     ACRemoteAppSettings app_state;
 
     AcRemoteScheduleEntry schedule_entries[AC_REMOTE_SCHEDULE_MAX_ENTRIES];
@@ -56,4 +58,5 @@ typedef enum {
     AC_RemoteAppViewScheduleAddType,
     AC_RemoteAppViewScheduleAddTime,
     AC_RemoteAppViewScheduleAddMinutes,
+    AC_RemoteAppViewScheduleAddWeekdays,
 } AC_RemoteAppView;

@@ -4,13 +4,7 @@
 
 static void ac_remote_scene_schedule_add_time_done_callback(void* context) {
     AC_RemoteApp* app = context;
-    ac_remote_schedule_add_absolute(
-        app,
-        app->pending_schedule_datetime.hour,
-        app->pending_schedule_datetime.minute,
-        app->pending_schedule_action);
-    scene_manager_search_and_switch_to_previous_scene(
-        app->scene_manager, AC_RemoteSceneScheduleList);
+    scene_manager_next_scene(app->scene_manager, AC_RemoteSceneScheduleAddRepeat);
 }
 
 void ac_remote_scene_schedule_add_time_on_enter(void* context) {

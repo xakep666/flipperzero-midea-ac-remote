@@ -13,9 +13,21 @@ typedef enum {
     AcRemoteScheduleActionOn = 1,
 } AcRemoteScheduleAction;
 
+// Bit i set = repeats on that weekday (DateTime.weekday is 1=Monday..7=Sunday, so bit = weekday-1).
+#define AC_REMOTE_SCHEDULE_DAY_MONDAY    (1 << 0)
+#define AC_REMOTE_SCHEDULE_DAY_TUESDAY   (1 << 1)
+#define AC_REMOTE_SCHEDULE_DAY_WEDNESDAY (1 << 2)
+#define AC_REMOTE_SCHEDULE_DAY_THURSDAY  (1 << 3)
+#define AC_REMOTE_SCHEDULE_DAY_FRIDAY    (1 << 4)
+#define AC_REMOTE_SCHEDULE_DAY_SATURDAY  (1 << 5)
+#define AC_REMOTE_SCHEDULE_DAY_SUNDAY    (1 << 6)
+#define AC_REMOTE_SCHEDULE_DAY_ALL       0x7F
+
 typedef struct {
     bool active;
     bool absolute; // true: fires at hour:minute (next occurrence); false: fires due_timestamp seconds from creation
+    uint8_t repeat_days_mask; // absolute entries only: 0 = one-shot, else reschedule to the next
+        // enabled weekday instead of deactivating when fired (AC_REMOTE_SCHEDULE_DAY_* bits)
     AcRemoteScheduleAction action;
     uint8_t hour;
     uint8_t minute;
@@ -33,7 +45,8 @@ bool ac_remote_schedule_add_absolute(
     AC_RemoteApp* app,
     uint8_t hour,
     uint8_t minute,
-    AcRemoteScheduleAction action);
+    AcRemoteScheduleAction action,
+    uint8_t repeat_days_mask);
 
 bool ac_remote_schedule_add_relative(
     AC_RemoteApp* app,

@@ -71,6 +71,12 @@ AC_RemoteApp* ac_remote_app_alloc() {
         AC_RemoteAppViewScheduleAddMinutes,
         number_input_get_view(app->schedule_number_input));
 
+    app->schedule_weekday_list = variable_item_list_alloc();
+    view_dispatcher_add_view(
+        app->view_dispatcher,
+        AC_RemoteAppViewScheduleAddWeekdays,
+        variable_item_list_get_view(app->schedule_weekday_list));
+
     app->schedule_last_check_timestamp = 0;
     ac_remote_schedule_load(app);
 
@@ -87,6 +93,7 @@ void ac_remote_app_free(AC_RemoteApp* app) {
     view_dispatcher_remove_view(app->view_dispatcher, AC_RemoteAppViewScheduleAddType);
     view_dispatcher_remove_view(app->view_dispatcher, AC_RemoteAppViewScheduleAddTime);
     view_dispatcher_remove_view(app->view_dispatcher, AC_RemoteAppViewScheduleAddMinutes);
+    view_dispatcher_remove_view(app->view_dispatcher, AC_RemoteAppViewScheduleAddWeekdays);
 
     // View dispatcher
     view_dispatcher_free(app->view_dispatcher);
@@ -96,6 +103,7 @@ void ac_remote_app_free(AC_RemoteApp* app) {
     submenu_free(app->schedule_add_type_submenu);
     date_time_input_free(app->schedule_date_time_input);
     number_input_free(app->schedule_number_input);
+    variable_item_list_free(app->schedule_weekday_list);
     scene_manager_free(app->scene_manager);
 
     // Close records
