@@ -198,6 +198,54 @@ void hvac_midea_set_power_off(HvacMideaPacket packet) {
     packet[3] &= ~(uint8_t)0x8;
 }
 
+// Both timer fields pack a step index into bits 3-6 of a base byte with the same
+// bit-scramble (LSB of the index -> bit6, ... -> bit3). Found by capturing the real
+// remote's raw IR output across 0.5h-5.0h and diffing; bit3 (values 8-15, i.e. 4.5h-8.0h)
+// is a direct linear extension of the same pattern already confirmed for values 8-9.
+// Only valid up to step_index 15 (8.0h) - the remote switches to a different, still
+// unknown encoding for longer durations (1h steps from 10h up to a 24h max).
+static uint8_t hvac_midea_timer_scramble(uint8_t base, uint8_t step_index) {
+    uint8_t value = base;
+    if(step_index & 0x1) value |= (uint8_t)(1 << 6);
+    if(step_index & 0x2) value |= (uint8_t)(1 << 5);
+    if(step_index & 0x4) value |= (uint8_t)(1 << 4);
+    if(step_index & 0x8) value |= (uint8_t)(1 << 3);
+    return value;
+}
+
+void hvac_midea_set_timer_on(HvacMideaPacket packet, uint8_t half_hour_steps) {
+    furi_assert(packet);
+    furi_assert(
+        (half_hour_steps >= HVAC_MIDEA_TIMER_STEPS_MIN) &&
+        (half_hour_steps <= HVAC_MIDEA_TIMER_STEPS_MAX));
+
+    packet[2] = 0xFD;
+    packet[3] = (uint8_t)~packet[2];
+    packet[4] = 0xC0;
+    packet[5] = hvac_midea_timer_scramble(0x80, half_hour_steps - 1);
+}
+
+void hvac_midea_set_timer_off(HvacMideaPacket packet, uint8_t half_hour_steps) {
+    furi_assert(packet);
+    furi_assert(
+        (half_hour_steps >= HVAC_MIDEA_TIMER_STEPS_MIN) &&
+        (half_hour_steps <= HVAC_MIDEA_TIMER_STEPS_MAX));
+
+    packet[2] = hvac_midea_timer_scramble(0x85, half_hour_steps - 1);
+    packet[3] = (uint8_t)~packet[2];
+    packet[4] = 0x00;
+    packet[5] = 0xFE;
+}
+
+void hvac_midea_set_timer_cancel(HvacMideaPacket packet) {
+    furi_assert(packet);
+
+    packet[2] = 0xDE;
+    packet[3] = (uint8_t)~packet[2];
+    packet[4] = 0x07;
+    packet[5] = (uint8_t)~packet[4];
+}
+
 void hvac_midea_send_ext(const HvacMideaSendVec* sendvec, size_t sendvec_len) {
     furi_assert(sendvec);
     furi_assert(sendvec_len);

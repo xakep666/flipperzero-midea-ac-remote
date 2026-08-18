@@ -58,6 +58,9 @@ typedef struct {
     uint16_t reserve_y;
     uint16_t selected_item_x;
     uint16_t selected_item_y;
+    ACRemotePanelNavigationCallback up_edge_callback;
+    ACRemotePanelNavigationCallback down_edge_callback;
+    void* navigation_context;
 } ACRemotePanelModel;
 
 static ButtonItem** ac_remote_panel_get_item(ACRemotePanelModel* model, size_t x, size_t y);
@@ -87,12 +90,33 @@ ACRemotePanel* ac_remote_panel_alloc() {
             model->reserve_y = 0;
             model->selected_item_x = 0;
             model->selected_item_y = 0;
+            model->up_edge_callback = NULL;
+            model->down_edge_callback = NULL;
+            model->navigation_context = NULL;
             ButtonMatrix_init(model->button_matrix);
             LabelList_init(model->labels);
         },
         true);
 
     return ac_remote_panel;
+}
+
+void ac_remote_panel_set_navigation_callback(
+    ACRemotePanel* ac_remote_panel,
+    ACRemotePanelNavigationCallback up_edge_callback,
+    ACRemotePanelNavigationCallback down_edge_callback,
+    void* context) {
+    furi_assert(ac_remote_panel);
+
+    with_view_model(
+        ac_remote_panel->view,
+        ACRemotePanelModel * model,
+        {
+            model->up_edge_callback = up_edge_callback;
+            model->down_edge_callback = down_edge_callback;
+            model->navigation_context = context;
+        },
+        true);
 }
 
 void ac_remote_panel_reset_selection(ACRemotePanel* ac_remote_panel) {
@@ -256,6 +280,10 @@ static void ac_remote_panel_view_draw_callback(Canvas* canvas, void* _model) {
 }
 
 static void ac_remote_panel_process_down(ACRemotePanel* ac_remote_panel) {
+    bool at_bottom_edge = false;
+    ACRemotePanelNavigationCallback down_edge_callback = NULL;
+    void* navigation_context = NULL;
+
     with_view_model(
         ac_remote_panel->view,
         ACRemotePanelModel * model,
@@ -277,12 +305,24 @@ static void ac_remote_panel_process_down(ACRemotePanel* ac_remote_panel) {
                     model->selected_item_x = new_selected_item_x;
                     model->selected_item_y = new_selected_item_y;
                 }
+            } else {
+                at_bottom_edge = true;
+                down_edge_callback = model->down_edge_callback;
+                navigation_context = model->navigation_context;
             }
         },
         true);
+
+    if(at_bottom_edge && down_edge_callback) {
+        down_edge_callback(navigation_context);
+    }
 }
 
 static void ac_remote_panel_process_up(ACRemotePanel* ac_remote_panel) {
+    bool at_top_edge = false;
+    ACRemotePanelNavigationCallback up_edge_callback = NULL;
+    void* navigation_context = NULL;
+
     with_view_model(
         ac_remote_panel->view,
         ACRemotePanelModel * model,
@@ -304,9 +344,17 @@ static void ac_remote_panel_process_up(ACRemotePanel* ac_remote_panel) {
                     model->selected_item_x = new_selected_item_x;
                     model->selected_item_y = new_selected_item_y;
                 }
+            } else {
+                at_top_edge = true;
+                up_edge_callback = model->up_edge_callback;
+                navigation_context = model->navigation_context;
             }
         },
         true);
+
+    if(at_top_edge && up_edge_callback) {
+        up_edge_callback(navigation_context);
+    }
 }
 
 static void ac_remote_panel_process_left(ACRemotePanel* ac_remote_panel) {

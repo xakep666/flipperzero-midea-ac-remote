@@ -1,1 +1,6 @@
 ADD_SCENE(ac_remote, midea, Midea)
+ADD_SCENE(ac_remote, schedule_list, ScheduleList)
+ADD_SCENE(ac_remote, schedule_add_type, ScheduleAddType)
+ADD_SCENE(ac_remote, schedule_add_time, ScheduleAddTime)
+ADD_SCENE(ac_remote, schedule_add_minutes, ScheduleAddMinutes)
+ADD_SCENE(ac_remote, schedule_add_native, ScheduleAddNative)

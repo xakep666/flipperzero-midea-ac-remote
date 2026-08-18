@@ -1,4 +1,5 @@
 #include "../ac_remote_app_i.h"
+#include "../helpers/ac_remote_settings.h"
 
 typedef enum {
     button_power,
@@ -41,51 +42,6 @@ const Icon* fan[4][2] = {
 
 char buffer[4] = {0};
 
-bool ac_remote_load_settings(ACRemoteAppSettings* app_state) {
-    Storage* storage = furi_record_open(RECORD_STORAGE);
-    FlipperFormat* ff = flipper_format_buffered_file_alloc(storage);
-    FuriString* header = furi_string_alloc();
-
-    uint32_t version = 0;
-    bool success = false;
-    do {
-        if(!flipper_format_buffered_file_open_existing(ff, AC_REMOTE_APP_SETTINGS)) break;
-        if(!flipper_format_read_header(ff, header, &version)) break;
-        if(!furi_string_equal(header, "AC Remote") || (version != 1)) break;
-        if(!flipper_format_read_uint32(ff, "Mode", &app_state->mode, 1)) break;
-        if(app_state->mode > HvacMideaModeAuto) break;
-        if(!flipper_format_read_uint32(ff, "Temperature", &app_state->temperature, 1)) break;
-        if(app_state->temperature > HVAC_MIDEA_TEMPERATURE_MAX) break;
-        if(!flipper_format_read_uint32(ff, "Fan", &app_state->fan, 1)) break;
-        if(app_state->fan > HvacMideaFanPowerAuto) break;
-        if(!flipper_format_read_uint32(ff, "Power", &app_state->power, 1)) break;
-        success = true;
-    } while(false);
-    furi_record_close(RECORD_STORAGE);
-    furi_string_free(header);
-    flipper_format_free(ff);
-    return success;
-}
-
-bool ac_remote_store_settings(ACRemoteAppSettings* app_state) {
-    Storage* storage = furi_record_open(RECORD_STORAGE);
-    FlipperFormat* ff = flipper_format_file_alloc(storage);
-
-    bool success = false;
-    do {
-        if(!flipper_format_file_open_always(ff, AC_REMOTE_APP_SETTINGS)) break;
-        if(!flipper_format_write_header_cstr(ff, "AC Remote", 1)) break;
-        if(!flipper_format_write_comment_cstr(ff, "")) break;
-        if(!flipper_format_write_uint32(ff, "Mode", &app_state->mode, 1)) break;
-        if(!flipper_format_write_uint32(ff, "Temperature", &app_state->temperature, 1)) break;
-        if(!flipper_format_write_uint32(ff, "Fan", &app_state->fan, 1)) break;
-        if(!flipper_format_write_uint32(ff, "Power", &app_state->power, 1)) success = true;
-    } while(false);
-    furi_record_close(RECORD_STORAGE);
-    flipper_format_free(ff);
-    return success;
-}
-
 void ac_remote_scene_universal_common_item_callback(void* context, uint32_t index) {
     AC_RemoteApp* ac_remote = context;
     uint32_t event = ac_remote_custom_event_pack(AC_RemoteCustomEventTypeButtonPressed, index);
@@ -96,6 +52,13 @@ void ac_remote_scene_universal_common_item_callback_long(void* context, uint32_t
     AC_RemoteApp* ac_remote = context;
     uint32_t event = ac_remote_custom_event_pack(AC_RemoteCustomEventTypeButtonLongPressed, index);
     view_dispatcher_send_custom_event(ac_remote->view_dispatcher, event);
+}
+
+static void ac_remote_scene_midea_navigate_to_schedule(void* context) {
+    AC_RemoteApp* ac_remote = context;
+    view_dispatcher_send_custom_event(
+        ac_remote->view_dispatcher,
+        ac_remote_custom_event_pack(AC_RemoteCustomEventTypeNavigateSchedule, 0));
 }
 
 HvacMideaFanPower ac_remote_displayed_fan_power(const ACRemoteAppSettings* app_state) {
@@ -136,6 +99,11 @@ void ac_remote_scene_midea_on_enter(void* context) {
 
     view_stack_add_view(ac_remote->view_stack, ac_remote_panel_get_view(ac_remote_panel));
     ac_remote_panel_reserve(ac_remote_panel, 3, 4);
+    ac_remote_panel_set_navigation_callback(
+        ac_remote_panel,
+        ac_remote_scene_midea_navigate_to_schedule,
+        ac_remote_scene_midea_navigate_to_schedule,
+        context);
 
     ac_remote_panel_add_item(
         ac_remote_panel,
@@ -260,24 +228,6 @@ void ac_remote_scene_midea_on_enter(void* context) {
     view_dispatcher_switch_to_view(ac_remote->view_dispatcher, AC_RemoteAppViewStack);
 }
 
-void ac_remote_send_settings(const ACRemoteAppSettings* settings) {
-    furi_assert(settings);
-
-    HvacMideaPacket settings_packet = hvac_midea_create_packet(HvacMideaPacketSettings);
-    if(!settings->power) {
-        hvac_midea_set_power_off(settings_packet);
-        goto send;
-    }
-
-    hvac_midea_set_temperature(settings_packet, settings->temperature);
-    hvac_midea_set_fan_power(settings_packet, settings->fan);
-    hvac_midea_set_mode(settings_packet, settings->mode);
-
-send:
-    hvac_midea_send(settings_packet);
-    hvac_midea_free_packet(settings_packet);
-}
-
 void ac_remote_send_command(const ACRemoteAppSettings* settings, command_id command) {
     furi_assert(settings);
 
@@ -331,6 +281,11 @@ bool ac_remote_scene_midea_on_event(void* context, SceneManagerEvent event) {
     uint16_t event_type;
     int16_t event_value;
     ac_remote_custom_event_unpack(event.event, &event_type, &event_value);
+    if(event_type == AC_RemoteCustomEventTypeNavigateSchedule) {
+        scene_manager_next_scene(scene_manager, AC_RemoteSceneScheduleList);
+        return true;
+    }
+
     if(event_type == AC_RemoteCustomEventTypeSendSettings) {
         NotificationApp* notifications = furi_record_open(RECORD_NOTIFICATION);
         notification_message(notifications, &sequence_blink_white_100);

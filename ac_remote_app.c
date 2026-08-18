@@ -1,4 +1,5 @@
 #include "ac_remote_app_i.h"
+#include "helpers/ac_remote_schedule.h"
 
 #include <furi.h>
 #include <furi_hal.h>
@@ -18,6 +19,7 @@ static bool ac_remote_app_back_event_callback(void* context) {
 static void ac_remote_app_tick_event_callback(void* context) {
     furi_assert(context);
     AC_RemoteApp* app = context;
+    ac_remote_schedule_process_tick(app);
     scene_manager_handle_tick_event(app->scene_manager);
 }
 
@@ -45,6 +47,33 @@ AC_RemoteApp* ac_remote_app_alloc() {
 
     app->ac_remote_panel = ac_remote_panel_alloc();
 
+    app->schedule_list_submenu = submenu_alloc();
+    view_dispatcher_add_view(
+        app->view_dispatcher,
+        AC_RemoteAppViewScheduleList,
+        submenu_get_view(app->schedule_list_submenu));
+
+    app->schedule_add_type_submenu = submenu_alloc();
+    view_dispatcher_add_view(
+        app->view_dispatcher,
+        AC_RemoteAppViewScheduleAddType,
+        submenu_get_view(app->schedule_add_type_submenu));
+
+    app->schedule_date_time_input = date_time_input_alloc();
+    view_dispatcher_add_view(
+        app->view_dispatcher,
+        AC_RemoteAppViewScheduleAddTime,
+        date_time_input_get_view(app->schedule_date_time_input));
+
+    app->schedule_number_input = number_input_alloc();
+    view_dispatcher_add_view(
+        app->view_dispatcher,
+        AC_RemoteAppViewScheduleAddMinutes,
+        number_input_get_view(app->schedule_number_input));
+
+    app->schedule_last_check_timestamp = 0;
+    ac_remote_schedule_load(app);
+
     scene_manager_next_scene(app->scene_manager, AC_RemoteSceneMidea);
     return app;
 }
@@ -54,11 +83,19 @@ void ac_remote_app_free(AC_RemoteApp* app) {
 
     // Views
     view_dispatcher_remove_view(app->view_dispatcher, AC_RemoteAppViewStack);
+    view_dispatcher_remove_view(app->view_dispatcher, AC_RemoteAppViewScheduleList);
+    view_dispatcher_remove_view(app->view_dispatcher, AC_RemoteAppViewScheduleAddType);
+    view_dispatcher_remove_view(app->view_dispatcher, AC_RemoteAppViewScheduleAddTime);
+    view_dispatcher_remove_view(app->view_dispatcher, AC_RemoteAppViewScheduleAddMinutes);
 
     // View dispatcher
     view_dispatcher_free(app->view_dispatcher);
     view_stack_free(app->view_stack);
     ac_remote_panel_free(app->ac_remote_panel);
+    submenu_free(app->schedule_list_submenu);
+    submenu_free(app->schedule_add_type_submenu);
+    date_time_input_free(app->schedule_date_time_input);
+    number_input_free(app->schedule_number_input);
     scene_manager_free(app->scene_manager);
 
     // Close records

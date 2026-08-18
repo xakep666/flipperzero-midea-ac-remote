@@ -7,6 +7,7 @@ enum AC_RemoteCustomEventType {
     AC_RemoteCustomEventTypeButtonLongPressed,
     AC_RemoteCustomEventTypeSendSettings,
     AC_RemoteCustomEventTypeSendCommand,
+    AC_RemoteCustomEventTypeNavigateSchedule,
 };
 
 #pragma pack(push, 1)

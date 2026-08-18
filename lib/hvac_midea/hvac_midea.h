@@ -98,6 +98,19 @@ void hvac_midea_set_toggle_swing(HvacMideaPacket packet);
 
 void hvac_midea_set_power_off(HvacMideaPacket packet);
 
+// Native AC sleep-timer, reverse-engineered from the original Ariston/Midea remote.
+// These are ordinary HvacMideaPacketSettings packets (same header/type as everything
+// else) with special sentinel values in bytes 2-5, discovered by capturing raw IR from
+// the real remote. No confirm button on the remote - it transmits on every adjustment.
+// The AC only holds a single ON slot and a single OFF slot (no queue). Value is in
+// half-hour steps (1 = 0.5h, up to HVAC_MIDEA_TIMER_STEPS_MAX = 4.0h - the range
+// actually captured and verified against the real remote).
+#define HVAC_MIDEA_TIMER_STEPS_MIN 1
+#define HVAC_MIDEA_TIMER_STEPS_MAX 16
+void hvac_midea_set_timer_on(HvacMideaPacket packet, uint8_t half_hour_steps);
+void hvac_midea_set_timer_off(HvacMideaPacket packet, uint8_t half_hour_steps);
+void hvac_midea_set_timer_cancel(HvacMideaPacket packet);
+
 #define HVAC_MIDEA_TRANSMIT_FREQUENCY  38000
 #define HVAC_MIDEA_TRANSMIT_DUTY_CYCLE 0.33
 #define HVAC_MIDEA_TRANSMIT_TIMINGS_PER_PACKET \

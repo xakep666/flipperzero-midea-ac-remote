@@ -184,7 +184,41 @@ _Swing long_ sent after long press on _Swing_ button and activates vertical swin
 
 _LED long_ sent after long press on _LED_ button toggles led indicator between desired and ambient temperature if AC unit supports it.
 
+## Timer (sleep timer)
+
+Reverse-engineered by capturing raw IR from the original remote (see `ir rx raw` in the Flipper CLI) while
+setting the ON and OFF timer on the physical unit, then diffing the resulting bytes.
+
+The timer is **not** a separate packet type - it's an ordinary Settings packet (`Type` `0x4`, same header as
+above) with special sentinel values in bytes 2-5 instead of the usual mode/temperature/fan fields. This mirrors
+how power-off and swing-toggle are already special-cased within a Settings packet elsewhere in this protocol.
+
+There's no confirm button on the remote: every adjustment on the remote transmits immediately. The AC only
+holds a single ON slot and a single OFF slot - there is no queue of multiple scheduled events.
+
+For the **ON** timer, bytes 2-4 are a fixed sentinel (`FD 02 C0`) and byte 5 encodes the value:
+```
+byte5 = 0x80 | scramble(step_index)
+```
+For the **OFF** timer, bytes 4-5 are a fixed sentinel (`00 FE`) and byte 2 encodes the value (byte 3 is its
+usual bitwise inverse):
+```
+byte2 = 0x85 | scramble(step_index)
+```
+Where `step_index` is 0-based (0 = 0.5h, 1 = 1.0h, ...) and `scramble()` packs the index's bits non-contiguously:
+bit0→bit6, bit1→bit5, bit2→bit4, bit3→bit3 of the result. This has been captured and verified for
+`step_index` 0-9 (0.5h-5.0h); values up to 15 (8.0h) are a direct linear extension of the same bit pattern and
+have **not** been independently verified against the real unit.
+
+To cancel either timer:
+```
+byte2 = 0xDE, byte3 = 0x21, byte4 = 0x07, byte5 = 0xF8
+```
+
+The real remote's timer range goes up to 24h, switching to a coarser 1h step past 10h - that part of the
+encoding is still unknown (needs more raw captures in that range).
+
 ## TODO
 
 - [ ] Cover _Night mode_
-- [ ] Cover _Timers_ 
+- [x] Cover _Timers_ (0.5h-8.0h ON/OFF, single slot each - see above; 8.5h-24h range still unknown) 
